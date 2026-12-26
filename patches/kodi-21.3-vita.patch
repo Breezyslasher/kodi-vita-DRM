@@ -629,6 +629,30 @@ index dc17d4d..9c7e239 100644
        m_pDS->exec("PRAGMA count_changes='OFF'\n");
      }
    }
+diff --git a/xbmc/filesystem/DirectoryFactory.cpp b/xbmc/filesystem/DirectoryFactory.cpp
+index e9c76cb..a323a89 100644
+--- a/xbmc/filesystem/DirectoryFactory.cpp
++++ b/xbmc/filesystem/DirectoryFactory.cpp
+@@ -39,6 +39,9 @@
+ #include "platform/win10/filesystem/WinLibraryDirectory.h"
+ #endif
+ #endif
++#if defined(TARGET_VITA)
++#include "platform/vita/SmbVita.h"
++#endif
+ #ifdef HAS_FILESYSTEM_SMB
+ #ifdef TARGET_WINDOWS
+ #include "platform/win32/filesystem/Win32SMBDirectory.h"
+@@ -190,6 +193,9 @@ IDirectory* CDirectoryFactory::Create(const CURL& url)
+   if (url.IsProtocol("ftp") || url.IsProtocol("ftps")) return new CFTPDirectory();
+   if (url.IsProtocol("http") || url.IsProtocol("https")) return new CHTTPDirectory();
+   if (url.IsProtocol("dav") || url.IsProtocol("davs")) return new CDAVDirectory();
++#if defined(TARGET_VITA)
++  if (url.IsProtocol("smb")) return new VITA::CSmbDirectory();
++#endif
+ #ifdef HAS_FILESYSTEM_SMB
+ #ifdef TARGET_WINDOWS
+   if (url.IsProtocol("smb")) return new CWin32SMBDirectory();
 diff --git a/xbmc/filesystem/FileCache.cpp b/xbmc/filesystem/FileCache.cpp
 index 94f7bd9..8afda60 100644
 --- a/xbmc/filesystem/FileCache.cpp
@@ -645,6 +669,30 @@ index 94f7bd9..8afda60 100644
  
    m_source.IoControl(IOCTRL_SET_CACHE, this);
  
+diff --git a/xbmc/filesystem/FileFactory.cpp b/xbmc/filesystem/FileFactory.cpp
+index 6f1d364..6f28e17 100644
+--- a/xbmc/filesystem/FileFactory.cpp
++++ b/xbmc/filesystem/FileFactory.cpp
+@@ -19,6 +19,9 @@
+ #include "CurlFile.h"
+ #include "DAVFile.h"
+ #include "ShoutcastFile.h"
++#if defined(TARGET_VITA)
++#include "platform/vita/SmbVita.h"
++#endif
+ #ifdef HAS_FILESYSTEM_SMB
+ #ifdef TARGET_WINDOWS
+ #include "platform/win32/filesystem/Win32SMBFile.h"
+@@ -160,6 +163,9 @@ IFile* CFileFactory::CreateLoader(const CURL& url)
+   ||  url.IsProtocol("https")) return new CCurlFile();
+   else if (url.IsProtocol("dav") || url.IsProtocol("davs")) return new CDAVFile();
+   else if (url.IsProtocol("shout") || url.IsProtocol("shouts")) return new CShoutcastFile();
++#if defined(TARGET_VITA)
++  else if (url.IsProtocol("smb")) return new VITA::CSmbFile();
++#endif
+ #ifdef HAS_FILESYSTEM_SMB
+ #ifdef TARGET_WINDOWS
+   else if (url.IsProtocol("smb")) return new CWin32SMBFile();
 diff --git a/xbmc/filesystem/SpecialProtocol.cpp b/xbmc/filesystem/SpecialProtocol.cpp
 index 189ddfa..6b1352d 100644
 --- a/xbmc/filesystem/SpecialProtocol.cpp
@@ -947,6 +995,41 @@ index 5fdd176..2e2674b 100644
      Py_Initialize();
  
  #if PY_VERSION_HEX < 0x03070000
+diff --git a/xbmc/network/GUIDialogNetworkSetup.cpp b/xbmc/network/GUIDialogNetworkSetup.cpp
+index 0b56e36..9920ba3 100644
+--- a/xbmc/network/GUIDialogNetworkSetup.cpp
++++ b/xbmc/network/GUIDialogNetworkSetup.cpp
+@@ -432,7 +432,7 @@ void CGUIDialogNetworkSetup::Reset()
+ void CGUIDialogNetworkSetup::UpdateAvailableProtocols()
+ {
+   m_protocols.clear();
+-#ifdef HAS_FILESYSTEM_SMB
++#if defined(HAS_FILESYSTEM_SMB) || defined(TARGET_VITA)
+   // most popular protocol at the first place
+   m_protocols.emplace_back(Protocol{true, true, true, false, true, 0, "smb", 20171, ""});
+ #endif
+diff --git a/xbmc/platform/posix/filesystem/PosixFile.cpp b/xbmc/platform/posix/filesystem/PosixFile.cpp
+index 3010136..13f0ed0 100644
+--- a/xbmc/platform/posix/filesystem/PosixFile.cpp
++++ b/xbmc/platform/posix/filesystem/PosixFile.cpp
+@@ -166,7 +166,7 @@ int64_t CPosixFile::Seek(int64_t iFilePosition, int iWhence /* = SEEK_SET*/)
+   if (m_fd < 0)
+     return -1;
+ 
+-#ifdef TARGET_ANDROID
++#if defined(TARGET_ANDROID) || defined(TARGET_VITA)
+   //! @todo properly support with detection in configure
+   //! Android special case: Android doesn't substitute off64_t for off_t and similar functions
+   m_filePos = lseek64(m_fd, (off64_t)iFilePosition, iWhence);
+@@ -201,7 +201,7 @@ int64_t CPosixFile::GetPosition()
+     return -1;
+ 
+   if (m_filePos < 0)
+-    m_filePos = lseek(m_fd, 0, SEEK_CUR);
++    m_filePos = lseek64(m_fd, 0, SEEK_CUR);
+ 
+   return m_filePos;
+ }
 diff --git a/xbmc/platform/posix/threads/ThreadImplPosix.cpp b/xbmc/platform/posix/threads/ThreadImplPosix.cpp
 index ae5b849..20b409e 100644
 --- a/xbmc/platform/posix/threads/ThreadImplPosix.cpp

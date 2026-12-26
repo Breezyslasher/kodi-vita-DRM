@@ -7,8 +7,10 @@ T=$(cd "$(dirname "$0")" && pwd); W=$(realpath -m "${1:-$T/work}"); P=$W/prefix;
 mkdir -p "$W"/{src,build,log,pk} "$P"/{lib,include}
 CC=arm-vita-eabi-gcc CXX=arm-vita-eabi-g++ AR=arm-vita-eabi-ar
 R=https://github.com/vitasdk/packages/releases/download/master
-for p in vitaGL vitaShaRK libmathneon SceShaccCgExt taihen kubridge zlib cpython3 curl openssl-1.1.1 freetype fribidi harfbuzz libass libjpeg-turbo libpng libxml2 xz bzip2 expat tinyxml2 libogg libvorbis zstd; do
+for p in vitaGL vitaShaRK libmathneon libsmb2 SceShaccCgExt taihen kubridge zlib cpython3 curl openssl-1.1.1 freetype fribidi harfbuzz libass libjpeg-turbo libpng libxml2 xz bzip2 expat tinyxml2 libogg libvorbis zstd; do
   [ -s "$W/pk/$p.txz" ] || curl -fsSL -o "$W/pk/$p.txz" "$R/$p.tar.xz"; tar xf "$W/pk/$p.txz" -C "$P"; done; echo "OK pacchetti VitaSDK"
+# libsmb2 has a readv and a writev of its own, as VitaCompat.c does
+arm-vita-eabi-objcopy --weaken-symbol=readv --weaken-symbol=writev "$P/lib/libsmb2.a"
 get(){ [ -d "$W/src/$3" ] || git -c advice.detachedHead=false clone -q --depth 1 -b "$2" "$1" "$W/src/$3"; }
 get https://github.com/fmtlib/fmt 9.1.0 fmt; get https://github.com/gabime/spdlog v1.12.0 spdlog
 get https://github.com/taglib/taglib v1.13.1 taglib; get https://github.com/Tencent/rapidjson master rapidjson
