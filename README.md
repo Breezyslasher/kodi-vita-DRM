@@ -21,7 +21,7 @@ By **SPDW Factory Lab**. Current version: **build 11** (experimental).
 | Adaptive streams | InputStream Adaptive built in: DASH, HLS and Smooth Streaming, Widevine and ClearKey |
 | Live TV | IPTV Simple Client built in: M3U playlists and XMLTV guides |
 | Network | HTTP and HTTPS with Kodi's certificate bundle, JSON-RPC on port 9090 |
-| Network storage | SMB 2 and 3 (Windows shares and most NAS) and WebDAV; FTP, but some connections failed in the emulator. Servers are not searched for: give their address in *Add network location* |
+| Network storage | SMB 2 and 3 (Windows shares and most NAS) FTP and WebDAV. Servers are not searched for: give their address in *Add network location* |
 | Vita extras | SPDW Tweaks menu, start-up updates, log and process viewers, automatic memory cleanup |
 
 ### Status

@@ -105,6 +105,7 @@ The emulator cannot confirm real drawing with vitaGL, NEON code, speed or audibl
 - Kodi froze when Live TV was restarted with a channel list open: the interface held the graphics lock and waited for the guide update, that one for its progress popup, and the popup for the graphics lock. The popup of `UpdateEPG` now goes after `m_updateEvent`.
 - The SDK's `off_t` has 32 bits. `stat64()`, `fstat64()` and `lseek64()` in `LargeFiles.c` have 64, from the Vita's own calls, for files over 2 GB. `struct stat64` is ours, in `compat/vita_port.h`.
 - `smb://` is `SmbVita.cpp` on libsmb2 (LGPL 2.1), as there is no Samba here. A context is for one thread and one share, so each open file has its own, and idle ones are kept for 30 s. Guests use SMB 2: 3.1.1 wants a signature, which they have no key for.
+- `POLLPRI` and `POLLIN` are the same number in the SDK. curl took data that was waiting for an error, and FTP servers, which send first, failed now and then. `curl.sh` builds curl without `POLLPRI`.
 - Paths have at most 10 names for an app. A plugin in the system's shell can go to 13, so tests over FTP do not show this limit.
 - libass keeps every subtitle line it has drawn, up to 128 MB and more by default. `DVDSubtitlesLibass.cpp` limits it to 8 MB.
 - After changing a Kodi source file, remove its entry from `obj/state.json` to force `ubuild.py` to rebuild it.

@@ -21,9 +21,7 @@ get https://github.com/xbmc/libdvdnav master libdvdnav; get https://github.com/x
 [ -d "$W/src/libcdio-2.1.0" ] || tar xf "$T/vendor/libcdio_2.1.0.orig.tar.bz2" -C "$W/src"
 cm(){ local n=$1 d=$2; shift 2
   { cmake -S "$W/src/$d" -B "$W/build/$n" -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" -DCMAKE_PREFIX_PATH="$P" "-DCMAKE_FIND_ROOT_PATH=$P;$VITASDK/arm-vita-eabi" -DBUILD_SHARED_LIBS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 "$@" && cmake --build "$W/build/$n" -j"$J" && cmake --install "$W/build/$n"; } >"$W/log/$n" 2>&1 || { echo "ERRORE $n, vedi $W/log/$n"; exit 1; }; echo "OK $n"; }
-# il pacchetto curl gia' pronto usa simboli di OpenSSL 1.0.2: va ricompilato con 1.1.1
-get https://github.com/curl/curl curl-8_17_0 curl; rm -f "$P/lib/libcurl.a"
-cm curl curl -DBUILD_CURL_EXE=OFF -DBUILD_TESTING=OFF -DENABLE_IPV6=OFF -DCURL_DISABLE_SOCKETPAIR=ON -DHAVE_FCNTL_O_NONBLOCK=OFF -DHAVE_PIPE2=OFF -DCMAKE_C_FLAGS=-DOPENSSL_NO_UI_CONSOLE -DENABLE_THREADED_RESOLVER=OFF -DBUILD_LIBCURL_DOCS=OFF -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF -DCURL_CA_BUNDLE=none -DCURL_CA_PATH=none -DCURL_USE_LIBPSL=OFF -DCURL_USE_OPENSSL=ON -DCURL_ZSTD=ON -DCMAKE_REQUIRED_FLAGS=-pthread -DOPENSSL_ROOT_DIR="$P" -DOPENSSL_USE_STATIC_LIBS=ON
+"$T/curl.sh" "$W" "$P"
 cm fmt fmt -DFMT_TEST=OFF -DFMT_DOC=OFF
 cm spdlog spdlog -DCMAKE_CXX_FLAGS=-U__STRICT_ANSI__ -DSPDLOG_FMT_EXTERNAL=ON -DSPDLOG_BUILD_EXAMPLE=OFF -DSPDLOG_NO_THREAD_ID=ON
 cm taglib taglib -DBUILD_TESTING=OFF -DBUILD_BINDINGS=OFF -DBUILD_EXAMPLES=OFF
