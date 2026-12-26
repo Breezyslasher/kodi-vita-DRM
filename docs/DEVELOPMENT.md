@@ -101,5 +101,6 @@ The emulator cannot confirm real drawing with vitaGL, NEON code, speed or audibl
 - Python 3.11 lets a waiting thread ask only its own interpreter for the GIL, and each Kodi add-on has its own: one that computed stopped all others for as long as it took. `patches/cpython-gil.patch` asks the thread that has it. `pymods.sh` applies it.
 - The SDK's `localtime_r()` fails where the local time is before 1970, so near 0 west of Greenwich. `LocalTime.c` takes its place. The emulator is on UTC and does not show it.
 - The Vita refuses to connect a UDP socket to port 0, as programs do to learn their own address. `UdpConnect.c` uses port 9 then.
+- IPTV Simple waited for its update thread before it stopped the connection thread, which starts it once the channels are loaded. Loading is slow here, so IPTV Merge restarted the client in between, and Live TV was gone until Kodi was started again. `patches/iptvsimple-vita.patch` stops the connection thread first.
 - libass keeps every subtitle line it has drawn, up to 128 MB and more by default. `DVDSubtitlesLibass.cpp` limits it to 8 MB.
 - After changing a Kodi source file, remove its entry from `obj/state.json` to force `ubuild.py` to rebuild it.
