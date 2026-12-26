@@ -1042,7 +1042,7 @@ index 47bc3a4..3ddef16 100644
      {
        // We don't know for sure what to delete if there are not (yet) connected clients
 diff --git a/xbmc/pvr/epg/EpgContainer.cpp b/xbmc/pvr/epg/EpgContainer.cpp
-index 4e20f79..18e78e1 100644
+index 4e20f79..8013feb 100644
 --- a/xbmc/pvr/epg/EpgContainer.cpp
 +++ b/xbmc/pvr/epg/EpgContainer.cpp
 @@ -267,6 +267,9 @@ bool CPVREpgContainer::PersistAll(unsigned int iMaxTimeslice) const
@@ -1080,6 +1080,18 @@ index 4e20f79..18e78e1 100644
      if (bReturn)
      {
        database->CommitDeleteQueries();
+@@ -777,7 +789,11 @@ bool CPVREpgContainer::UpdateEPG(bool bOnlyPending /* = false */)
+     }
+   }
+ 
++#if !defined(TARGET_VITA)
++  // Vita: it goes at the end, after m_updateEvent. It waits for a thread that needs the graphics lock,
++  // and who draws a list of channels holds that one while it waits for the event (WaitForUpdateFinish)
+   progressHandler.reset();
++#endif
+ 
+   QueueDeleteEpgs(invalidTables);
+ 
 diff --git a/xbmc/utils/log.cpp b/xbmc/utils/log.cpp
 index 24bd507..194e0c7 100644
 --- a/xbmc/utils/log.cpp

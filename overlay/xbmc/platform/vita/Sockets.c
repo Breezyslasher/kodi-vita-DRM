@@ -27,3 +27,17 @@ int __wrap_connect(int s, const struct sockaddr* address, socklen_t length)
   }
   return __real_connect(s, address, length);
 }
+
+// The error of a connection that is made in the background is read with SO_ERROR, and comes as the
+// Vita's own number: a refused connection was "No data" to Python, and no ConnectionRefusedError.
+
+int __real_getsockopt(int s, int level, int name, void* value, socklen_t* length);
+int __vita_scenet_errno_to_errno(int code);
+
+int __wrap_getsockopt(int s, int level, int name, void* value, socklen_t* length)
+{
+  const int result = __real_getsockopt(s, level, name, value, length);
+  if (result == 0 && level == SOL_SOCKET && name == SO_ERROR && value && *(int*)value > 0)
+    *(int*)value = __vita_scenet_errno_to_errno((int)(0x80410100u | (*(int*)value & 0xff)));
+  return result;
+}
