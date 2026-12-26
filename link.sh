@@ -2,8 +2,8 @@
 # Collega gli oggetti: link.sh <prefix> ; produce kodi.elf
 set -u; P=$1; cd "$(dirname "$0")"
 python3 - > obj/list.rsp <<'E'
-import json,glob
-print('\n'.join([f'obj/u/{n}.o' for n in json.load(open('obj/state.json'))]+sorted(glob.glob('obj/overlay/**/*.o',recursive=True)+glob.glob('obj/gen/**/*.o',recursive=True))))
+import json,glob,os
+print('\n'.join([f'obj/u/{n}.o' for n in json.load(open('obj/state.json'))]+sorted([o for o in glob.glob('obj/overlay/**/*.o',recursive=True) if os.path.exists(o[4:-2])]+glob.glob('obj/gen/**/*.o',recursive=True))))
 E
 S="SceGxm SceDisplay SceCtrl SceTouch SceCommonDialog SceAppMgr SceAppUtil SceSysmodule SceKernelDmacMgr SceKernelModulemgr SceLibKernel SceIofilemgr SceSysmem SceKernelThreadMgr SceAudio ScePower SceNet SceNetCtl SceRtc SceProcessmgr SceVshBridge SceMotion"
 L=""; for s in $S; do [ -e "$VITASDK/arm-vita-eabi/lib/lib${s}_stub.a" ] && L="$L -l${s}_stub"; done
