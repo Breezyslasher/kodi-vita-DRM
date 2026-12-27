@@ -107,5 +107,6 @@ The emulator cannot confirm real drawing with vitaGL, NEON code, speed or audibl
 - `smb://` is `SmbVita.cpp` on libsmb2 (LGPL 2.1), as there is no Samba here. A context is for one thread and one share, so each open file has its own, and idle ones are kept for 30 s. Guests use SMB 2: 3.1.1 wants a signature, which they have no key for.
 - `POLLPRI` and `POLLIN` are the same number in the SDK. curl took data that was waiting for an error, and FTP servers, which send first, failed now and then. `curl.sh` builds curl without `POLLPRI`.
 - Paths have at most 10 names for an app. A plugin in the system's shell can go to 13, so tests over FTP do not show this limit. `DeepPaths.c` keeps what is deeper in `ux0:data/kodi-deep`, for all that opens files in the program: the linker sends it the eight `sceIo` calls that take a path. Other programs see the deep files there, and not where Kodi does.
+- A `stat()` takes 2 ms on a memory card, and Python made one per folder of `sys.path` for each module: half of the 8 s that `urllib3` took. `sitecustomize.py` believes a folder that was looked at in the last 5 s.
 - libass keeps every subtitle line it has drawn, up to 128 MB and more by default. `DVDSubtitlesLibass.cpp` limits it to 8 MB.
 - After changing a Kodi source file, remove its entry from `obj/state.json` to force `ubuild.py` to rebuild it.

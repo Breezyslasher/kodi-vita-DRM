@@ -37,3 +37,28 @@ def _get_data(archive, entry):
 
 
 zipimport._get_data = _get_data
+
+
+# For every module, Python asks each folder of sys.path if it has changed, 2 ms each here: with 28 of them, that was
+# half of the time an add-on took to start. A folder that was looked at just now is believed for a few seconds: a
+# module that it does not have is not looked for there. importlib.invalidate_caches() works as before.
+import time
+from importlib._bootstrap_external import FileFinder
+
+_find_spec = FileFinder.find_spec
+
+
+def _find_spec_vita(self, fullname, target=None):
+    now = time.monotonic()
+    if now - getattr(self, "_seen", -99) < 5 and self._path_mtime != -1:
+        name = fullname.rpartition(".")[2]
+        cache = self._path_cache
+        if name not in cache and not any(name + suffix in cache for suffix, _ in self._loaders):
+            return None
+        return _find_spec(self, fullname, target)
+    spec = _find_spec(self, fullname, target)
+    self._seen = now
+    return spec
+
+
+FileFinder.find_spec = _find_spec_vita
