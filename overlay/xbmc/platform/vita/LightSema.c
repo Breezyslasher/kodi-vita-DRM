@@ -114,7 +114,9 @@ static int pend(LightSema* s, const unsigned int* msecs, int cancellable)
   if (__atomic_fetch_sub(&s->count, 1, __ATOMIC_ACQ_REL) > 0)
     return SEMA_OK;
   VITA_NOTE("it waits for another thread")
+  const int place = vita_wait_begins(__builtin_frame_address(0));
   const int result = sleepOn(s, msecs, cancellable);
+  vita_wait_ends(place);
   VITA_NOTE_END
   return result;
 }

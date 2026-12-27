@@ -254,21 +254,22 @@ index 95ecac1..9017903 100644
  #if defined(__ARM_ARCH_7A__)
      "android-armv7",
 diff --git a/xbmc/application/Application.cpp b/xbmc/application/Application.cpp
-index a05ffab..9979473 100644
+index a05ffab..6d05df7 100644
 --- a/xbmc/application/Application.cpp
 +++ b/xbmc/application/Application.cpp
-@@ -8,6 +8,10 @@
+@@ -8,6 +8,11 @@
  
  #include "Application.h"
  
 +#if defined(TARGET_VITA)
++#include "platform/vita/Standstill.h"
 +#include "platform/vita/StartupUpdate.h"
 +#endif
 +
  #include "Autorun.h"
  #include "CompileInfo.h"
  #include "DatabaseManager.h"
-@@ -736,6 +740,10 @@ bool CApplication::Initialize()
+@@ -736,6 +741,10 @@ bool CApplication::Initialize()
        }
      }
  
@@ -279,7 +280,7 @@ index a05ffab..9979473 100644
      // Start splashscreen and load skin
      CServiceBroker::GetRenderSystem()->ShowSplash("");
      skinHandling->m_confirmSkinChange = true;
-@@ -807,6 +815,9 @@ bool CApplication::Initialize()
+@@ -807,6 +816,9 @@ bool CApplication::Initialize()
    {
      CLog::Log(LOGERROR, "Application - Init3 failed");
    }
@@ -288,6 +289,16 @@ index a05ffab..9979473 100644
 +#endif
  
    g_sysinfo.Refresh();
+ 
+@@ -2084,6 +2096,9 @@ bool CApplication::Stop(int exitCode)
+ #endif
+ 
+   CLog::Log(LOGINFO, "Stopping the application...");
++#if defined(TARGET_VITA)
++  vita_closing();
++#endif
+ 
+   bool success = true;
  
 diff --git a/xbmc/cores/AudioEngine/Engines/ActiveAE/ActiveAE.h b/xbmc/cores/AudioEngine/Engines/ActiveAE/ActiveAE.h
 index 7c43d20..52632a6 100644

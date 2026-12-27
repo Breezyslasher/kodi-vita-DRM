@@ -15,6 +15,9 @@ extern void* volatile vita_main_sp;
 extern const char* volatile vita_main_does;
 void vita_watch_interface(void);
 void vita_frame_drawn(void);
+int vita_wait_begins(void* sp);
+void vita_wait_ends(int place);
+void vita_closing(void);
 #ifdef __cplusplus
 }
 #endif

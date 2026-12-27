@@ -54,11 +54,79 @@ void vita_frame_drawn(void)
   }
 }
 
+// ---- closing: who waits for whom, if it takes long
+
+#define PLACES 128
+
+static struct
+{
+  SceUID thread;
+  void* sp;
+  SceUInt64 since;
+} waits[PLACES];
+static volatile SceUInt64 closing;
+
+int vita_wait_begins(void* sp)
+{
+  const SceUID me = sceKernelGetThreadId();
+  for (int i = 0; i < PLACES; i++)
+  {
+    const int at = ((unsigned)me / 2 + i) % PLACES;
+    SceUID none = 0;
+    if (__atomic_compare_exchange_n(&waits[at].thread, &none, me, 0, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED))
+    {
+      waits[at].sp = sp;
+      waits[at].since = sceKernelGetProcessTimeWide();
+      return at;
+    }
+  }
+  return -1;
+}
+
+void vita_wait_ends(int place)
+{
+  if (place >= 0)
+    __atomic_store_n(&waits[place].thread, 0, __ATOMIC_RELEASE);
+}
+
+void vita_closing(void)
+{
+  closing = sceKernelGetProcessTimeWide();
+}
+
+static void Closing(void)
+{
+  static int listed;
+  const SceUInt64 now = sceKernelGetProcessTimeWide(), passed = now - closing;
+  if (passed > 60000000)
+  {
+    // settings are saved before anything else, and SQLite finishes or takes back what it was writing at the next start
+    vita_bootlog("closed by force: something did not stop");
+    sceKernelExitProcess(0);
+  }
+  if (listed || passed < 25000000)
+    return;
+  listed = 1;
+  for (int i = 0; i < PLACES; i++)
+  {
+    const SceUID id = waits[i].thread;
+    SceKernelThreadInfo t;
+    memset(&t, 0, sizeof(t));
+    t.size = sizeof(t);
+    if (!id || sceKernelGetThreadInfo(id, &t) < 0)
+      continue;
+    vita_bootlog("closing takes long: thread %x \"%s\" has waited for %u s", id, t.name, (unsigned)((now - waits[i].since) / 1000000));
+    vita_stack_trace_from(waits[i].sp, (char*)t.stack + t.stackSize);
+  }
+}
+
 static int Watch(SceSize size, void* arguments)
 {
   for (;;)
   {
     sceKernelDelayThread(1000000);
+    if (closing)
+      Closing();
     if (told || !last_frame || sceKernelGetProcessTimeWide() - last_frame < LIMIT)
       continue;
     const char* does = vita_main_does;
