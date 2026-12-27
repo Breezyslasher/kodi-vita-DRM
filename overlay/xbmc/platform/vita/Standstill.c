@@ -11,6 +11,8 @@
 
 #include <psp2/kernel/processmgr.h>
 #include <psp2/kernel/threadmgr.h>
+#include <psp2/net/net.h>
+#include <string.h>
 
 #define LIMIT 5000000ull // microseconds
 
@@ -24,10 +26,27 @@ static volatile int told;
 
 void vita_stack_trace_from(void* from, void* stack_end);
 
+static SceUID main_thread;
+static volatile SceKernelSysClock clocks_at_frame;
+
+static SceKernelSysClock Clocks(SceKernelThreadInfo* t)
+{
+  memset(t, 0, sizeof(*t));
+  t->size = sizeof(*t);
+  return sceKernelGetThreadInfo(main_thread, t) >= 0 ? t->runClocks : 0;
+}
+
 void vita_frame_drawn(void)
 {
   const SceUInt64 now = sceKernelGetProcessTimeWide(), before = last_frame;
   last_frame = now;
+  static SceUInt64 asked;
+  if (now - asked > 500000) // once in a while is enough
+  {
+    SceKernelThreadInfo t;
+    asked = now;
+    clocks_at_frame = Clocks(&t);
+  }
   if (told)
   {
     told = 0;
@@ -45,9 +64,12 @@ static int Watch(SceSize size, void* arguments)
     const char* does = vita_main_does;
     void* sp = vita_main_sp;
     told = 1;
-    vita_bootlog("the interface stands still: %s", does ? does : "it is busy");
-    if (does && sp)
-      vita_stack_trace_from(sp, stack_end);
+    SceKernelThreadInfo t;
+    const unsigned ran = (unsigned)((Clocks(&t) - clocks_at_frame) / 1000);
+    vita_bootlog("the interface stands still: %s; it ran for %u ms, status %x, waits %x %x, core %d", does ? does : "it is busy",
+                 ran, t.status, t.waitType, t.waitId, t.currentCpuId);
+    if (sp)
+      vita_stack_trace_from(sp, stack_end); // when it is busy, where it last waited
   }
   return 0;
 }
@@ -58,8 +80,29 @@ void vita_watch_interface(void)
   t.size = sizeof(t);
   if (sceKernelGetThreadInfo(sceKernelGetThreadId(), &t) >= 0)
     stack_end = (char*)t.stack + t.stackSize;
+  main_thread = sceKernelGetThreadId();
   vita_main_tls = sceKernelGetTLSAddr(0x89);
   const SceUID id = sceKernelCreateThread("standstill", Watch, 100, 0x4000, 0, 0, NULL);
   if (id >= 0)
     sceKernelStartThread(id, 0, NULL);
 }
+
+// what may take long and has no lock of ours in it
+#define NOTED(type, name, params, args, what) \
+  type __real_##name params; \
+  type __wrap_##name params \
+  { \
+    VITA_NOTE(what) \
+    const type result = __real_##name args; \
+    VITA_NOTE_END \
+    return result; \
+  }
+
+NOTED(int, sceKernelDelayThread, (SceUInt us), (us), "it sleeps")
+NOTED(int, sceKernelWaitThreadEnd, (SceUID t, int* s, SceUInt* u), (t, s, u), "it waits for the end of a thread")
+NOTED(SceSSize, sceIoRead, (SceUID f, void* b, SceSize n), (f, b, n), "it reads a file")
+NOTED(SceSSize, sceIoWrite, (SceUID f, const void* b, SceSize n), (f, b, n), "it writes a file")
+NOTED(int, sceIoSyncByFd, (SceUID f, int x), (f, x), "it saves a file")
+NOTED(int, sceNetEpollWait, (int e, SceNetEpollEvent* v, int n, int t), (e, v, n, t), "it waits for the network")
+NOTED(int, sceNetConnect, (int s, const SceNetSockaddr* a, unsigned int l), (s, a, l), "it connects")
+NOTED(int, sceNetRecvfrom, (int s, void* b, unsigned int n, int f, SceNetSockaddr* a, unsigned int* l), (s, b, n, f, a, l), "it reads from the network")

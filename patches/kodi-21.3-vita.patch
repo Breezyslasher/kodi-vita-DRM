@@ -1058,6 +1058,24 @@ index 5fdd176..e92cc2a 100644
      Py_Initialize();
  
  #if PY_VERSION_HEX < 0x03070000
+diff --git a/xbmc/music/infoscanner/MusicInfoScanner.cpp b/xbmc/music/infoscanner/MusicInfoScanner.cpp
+index f828b44..d209387 100644
+--- a/xbmc/music/infoscanner/MusicInfoScanner.cpp
++++ b/xbmc/music/infoscanner/MusicInfoScanner.cpp
+@@ -125,6 +125,13 @@ void CMusicInfoScanner::Process()
+       bool commit = true;
+       for (const auto& it : m_pathsToScan)
+       {
++        // An add-on's library may have hundreds of paths that do not exist: do not go through them all to stop
++        if (m_bStop)
++        {
++          commit = false;
++          break;
++        }
++
+         if (!CDirectory::Exists(it) && !m_bClean)
+         {
+           /*
 diff --git a/xbmc/network/GUIDialogNetworkSetup.cpp b/xbmc/network/GUIDialogNetworkSetup.cpp
 index 0b56e36..9920ba3 100644
 --- a/xbmc/network/GUIDialogNetworkSetup.cpp
