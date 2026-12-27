@@ -32,7 +32,7 @@ By **SPDW Factory Lab**. Current version: **build 11** (experimental).
 | Vita3K emulator, without graphics (build 11) | Start-up, add-on updates, playback, live streams, the three skins and the Tweaks menu run without crashes |
 | **Not confirmed yet** | The video picture, its colours and smooth playback of build 11 on a real console |
 
-Add-ons are in `ux0:data/kodi-spdw/addons/`. Those whose folders are too deep for the Vita there, as YouTube's, go in `ux0:kodi-addons/`.
+Add-ons are in `ux0:data/kodi-spdw/addons/`. Folders deeper than the Vita allows an app are kept in `ux0:data/kodi-deep/`: do not change that folder by hand.
 
 ### Not available
 

@@ -167,6 +167,7 @@ int main(int argc, char* argv[])
   params->SetStandAlone(true);
   params->SetPlatformDirectories(true);
 
+  vita_deep_paths_clean();
   vita_bootlog("environment ready, entering XBMC_Run");
   CAppEnvironment::SetUp(params);
   const int status = XBMC_Run(true);
