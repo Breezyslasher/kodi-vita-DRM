@@ -62,3 +62,33 @@ def _find_spec_vita(self, fullname, target=None):
 
 
 FileFinder.find_spec = _find_spec_vita
+
+
+# The Vita gives files no number (st_ino is always 0), so that Python took any two files for the same one:
+# shutil.copyfile() over a file that exists always failed (SameFileError). Here the names decide.
+import genericpath
+import os
+
+_samestat = genericpath.samestat
+
+
+def _name(path):
+    device, colon, rest = os.fsdecode(path).rpartition(":")
+    if not colon:
+        rest = os.path.abspath(rest)
+    return (device + ":" + os.path.normpath("/" + rest).lstrip("/")).lower()
+
+
+def _samefile(f1, f2):
+    s1, s2 = os.stat(f1), os.stat(f2)  # as before: an error if one is missing
+    if s1.st_ino or s2.st_ino or isinstance(f1, int) or isinstance(f2, int):
+        return _samestat(s1, s2)
+    return _name(f1) == _name(f2)
+
+
+def _samestat_vita(s1, s2):
+    return s1 is s2 if not s1.st_ino and not s2.st_ino else _samestat(s1, s2)
+
+
+genericpath.samestat = os.path.samestat = _samestat_vita
+genericpath.samefile = os.path.samefile = _samefile
