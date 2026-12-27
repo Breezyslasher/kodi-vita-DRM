@@ -135,6 +135,7 @@ void CWinSystemVitaGLES::PresentRender(bool rendered, bool videoLayer)
     return;
   if (g_keepAwake)
     sceKernelPowerTick(SCE_KERNEL_POWER_TICK_DEFAULT);
+  vita_frame_drawn(); // also when nothing on the screen has changed: the interface is alive
   if (rendered || videoLayer)
   {
     static bool first = true;
@@ -149,7 +150,6 @@ void CWinSystemVitaGLES::PresentRender(bool rendered, bool videoLayer)
       vita_memory_status(frames);
     }
     vglSwapBuffers(GL_FALSE);
-    vita_frame_drawn();
     if (first)
     {
       first = false;

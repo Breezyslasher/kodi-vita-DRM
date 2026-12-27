@@ -235,7 +235,7 @@ static int MakeRoom(const char* clean, int names)
 
 // ---- the calls
 
-SceUID __wrap_sceIoOpen(const char* path, int flags, SceMode mode)
+static SceUID DeepOpen(const char* path, int flags, SceMode mode)
 {
   char clean[LONGEST], place[LONGEST];
   const int names = Clean(path, clean);
@@ -302,7 +302,7 @@ int __wrap_sceIoChstat(const char* path, const SceIoStat* stat, unsigned int bit
   return Lenient(__real_sceIoChstat(place, stat, bits));
 }
 
-int __wrap_sceIoRemove(const char* path)
+static int DeepRemove(const char* path)
 {
   char clean[LONGEST], place[LONGEST];
   if (Clean(path, clean) <= LIMIT)
@@ -311,7 +311,7 @@ int __wrap_sceIoRemove(const char* path)
   return __real_sceIoRemove(place);
 }
 
-int __wrap_sceIoMkdir(const char* path, SceMode mode)
+static int DeepMkdir(const char* path, SceMode mode)
 {
   char clean[LONGEST], place[LONGEST];
   const int names = Clean(path, clean);
@@ -326,7 +326,7 @@ int __wrap_sceIoMkdir(const char* path, SceMode mode)
   return __real_sceIoMkdir(place, mode);
 }
 
-int __wrap_sceIoRmdir(const char* path)
+static int DeepRmdir(const char* path)
 {
   char clean[LONGEST], place[LONGEST];
   const int names = Clean(path, clean);
@@ -354,7 +354,7 @@ int __wrap_sceIoRmdir(const char* path)
   return __real_sceIoRmdir(place);
 }
 
-int __wrap_sceIoRename(const char* from, const char* to)
+static int DeepRename(const char* from, const char* to)
 {
   // unlike the others, this one matters for short paths too: there may be deep ones below
   char a[LONGEST], b[LONGEST], placeA[LONGEST], placeB[LONGEST], old[64], new[64];
@@ -460,4 +460,45 @@ void vita_deep_paths_clean(void)
   if (count || gone)
     vita_bootlog("deep folders: %d, %d left over and removed", count, gone);
   pthread_mutex_unlock(&mutex);
+}
+
+// ---- those that change something: what Python shares of it is no longer good (SharedFiles.c)
+
+void vita_shared_changed(const char* path);
+
+SceUID __wrap_sceIoOpen(const char* path, int flags, SceMode mode)
+{
+  const SceUID file = DeepOpen(path, flags, mode);
+  if (flags & (SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC))
+    vita_shared_changed(path);
+  return file;
+}
+
+int __wrap_sceIoRemove(const char* path)
+{
+  const int result = DeepRemove(path);
+  vita_shared_changed(path);
+  return result;
+}
+
+int __wrap_sceIoMkdir(const char* path, SceMode mode)
+{
+  const int result = DeepMkdir(path, mode);
+  vita_shared_changed(path);
+  return result;
+}
+
+int __wrap_sceIoRmdir(const char* path)
+{
+  const int result = DeepRmdir(path);
+  vita_shared_changed(path);
+  return result;
+}
+
+int __wrap_sceIoRename(const char* from, const char* to)
+{
+  const int result = DeepRename(from, to);
+  vita_shared_changed(from);
+  vita_shared_changed(to);
+  return result;
 }
