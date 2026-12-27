@@ -14,6 +14,7 @@
 // them, to rename what is above them, and to clean up after a folder that another program deleted.
 
 #include "BootLog.h"
+#include "Standstill.h"
 
 #include <pthread.h>
 #include <stdint.h>
@@ -239,7 +240,12 @@ SceUID __wrap_sceIoOpen(const char* path, int flags, SceMode mode)
   char clean[LONGEST], place[LONGEST];
   const int names = Clean(path, clean);
   if (names <= LIMIT)
-    return __real_sceIoOpen(path, flags, mode);
+  {
+    VITA_NOTE("it opens a file")
+    const SceUID file = __real_sceIoOpen(path, flags, mode);
+    VITA_NOTE_END
+    return file;
+  }
   Place(clean, place);
   if (flags & SCE_O_CREAT)
   {
@@ -280,13 +286,20 @@ int __wrap_sceIoGetstat(const char* path, SceIoStat* stat)
   return __real_sceIoGetstat(place, stat);
 }
 
+// The Vita refuses the permissions of others: chmod() always failed, and what copies a folder with
+// shutil.copytree() after it (PlexKodiConnect's service). There is nothing to keep here
+static int Lenient(int result)
+{
+  return result == (int)0x80010016 ? 0 : result;
+}
+
 int __wrap_sceIoChstat(const char* path, const SceIoStat* stat, unsigned int bits)
 {
   char clean[LONGEST], place[LONGEST];
   if (Clean(path, clean) <= LIMIT)
-    return __real_sceIoChstat(path, stat, bits);
+    return Lenient(__real_sceIoChstat(path, stat, bits));
   Place(clean, place);
-  return __real_sceIoChstat(place, stat, bits);
+  return Lenient(__real_sceIoChstat(place, stat, bits));
 }
 
 int __wrap_sceIoRemove(const char* path)

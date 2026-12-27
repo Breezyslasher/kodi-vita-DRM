@@ -4,6 +4,7 @@
  */
 
 #include "BootLog.h"
+#include "Standstill.h"
 #include "Tweaks.h"
 #include <psp2/kernel/threadmgr.h>
 #include "FileItem.h"
@@ -118,6 +119,7 @@ int main(int argc, char* argv[])
                  fstat(fileno(stdout), &b), fileno(stderr), fstat(fileno(stderr), &c));
   }
   vita_thread_name("Kodi interface");
+  vita_watch_interface();
   sceKernelChangeThreadPriority(0, 144); // l'interfaccia passa davanti agli add-on
   std::set_terminate(OnTerminate);
   vita_error_screen_reserve();

@@ -947,7 +947,7 @@ index 67f3d14..b4131bb 100644
  
      if (m_invoker->GetState() != InvokerStateScriptDone)
 diff --git a/xbmc/interfaces/python/XBPython.cpp b/xbmc/interfaces/python/XBPython.cpp
-index 5fdd176..2e2674b 100644
+index 5fdd176..e92cc2a 100644
 --- a/xbmc/interfaces/python/XBPython.cpp
 +++ b/xbmc/interfaces/python/XBPython.cpp
 @@ -39,6 +39,20 @@
@@ -971,7 +971,17 @@ index 5fdd176..2e2674b 100644
  // Only required for Py3 < 3.7
  PyThreadState* savestate;
  
-@@ -543,6 +557,23 @@ bool XBPython::OnScriptInitialized(ILanguageInvoker* invoker)
+@@ -54,7 +68,8 @@ XBPython::~XBPython()
+   XBMC_TRACE;
+   CServiceBroker::GetAnnouncementManager()->RemoveAnnouncer(this);
+ 
+-#if PY_VERSION_HEX >= 0x03070000
++#if PY_VERSION_HEX >= 0x03070000 && !defined(TARGET_VITA)
++  // Vita: the program ends right after this, and a thread that an add-on left behind made Python abort here
+   if (Py_IsInitialized())
+   {
+     // Switch to the main interpreter thread before finalizing
+@@ -543,6 +558,23 @@ bool XBPython::OnScriptInitialized(ILanguageInvoker* invoker)
      CHTTPPythonWsgiInvoker::GlobalInitializeModules();
  #endif
  

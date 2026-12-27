@@ -108,5 +108,8 @@ The emulator cannot confirm real drawing with vitaGL, NEON code, speed or audibl
 - `POLLPRI` and `POLLIN` are the same number in the SDK. curl took data that was waiting for an error, and FTP servers, which send first, failed now and then. `curl.sh` builds curl without `POLLPRI`.
 - Paths have at most 10 names for an app. A plugin in the system's shell can go to 13, so tests over FTP do not show this limit. `DeepPaths.c` keeps what is deeper in `ux0:data/kodi-deep`, for all that opens files in the program: the linker sends it the eight `sceIo` calls that take a path. Other programs see the deep files there, and not where Kodi does.
 - A `stat()` takes 2 ms on a memory card, and Python made one per folder of `sys.path` for each module: half of the 8 s that `urllib3` took. `sitecustomize.py` believes a folder that was looked at in the last 5 s.
+- Kodi does not call `Py_Finalize()` here: add-ons leave threads behind, and Python aborted (`drop_gil: GIL is not locked`) as Kodi closed.
+- `chmod()` always failed (EINVAL), and `shutil.copytree()` with it: PlexKodiConnect's service did not start. That error is no error now, in `DeepPaths.c`.
+- `Standstill.c` says in `boot.log` where the interface is when it has not drawn for 5 s: what it waits for, and a stack for `addr2line`.
 - libass keeps every subtitle line it has drawn, up to 128 MB and more by default. `DVDSubtitlesLibass.cpp` limits it to 8 MB.
 - After changing a Kodi source file, remove its entry from `obj/state.json` to force `ubuild.py` to rebuild it.
