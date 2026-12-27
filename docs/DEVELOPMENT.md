@@ -111,6 +111,7 @@ The emulator cannot confirm real drawing with vitaGL, NEON code, speed or audibl
 - Kodi does not call `Py_Finalize()` here: add-ons leave threads behind, and Python aborted (`drop_gil: GIL is not locked`) as Kodi closed.
 - `chmod()` always failed (EINVAL), and `shutil.copytree()` with it: PlexKodiConnect's service did not start. That error is no error now, in `DeepPaths.c`.
 - `st_ino` is always 0, so `os.path.samefile()` was true for any two files and `shutil.copyfile()` over a file that exists failed: PlexKodiConnect's second sync stopped at once. `python/sitecustomize.py` compares the names.
+- `CVirtualDirectory` lent its `m_pDir` to the thread that loads a folder, and the window cleared it when the user went on to another one: a crash after the add-on had answered (from a crash file; not reproduced in the emulator). The load keeps its own reference now.
 - `Standstill.c` says in `boot.log` where the interface is when it has not drawn for 5 s: what it waits for, and a stack for `addr2line`.
 - libass keeps every subtitle line it has drawn, up to 128 MB and more by default. `DVDSubtitlesLibass.cpp` limits it to 8 MB.
 - After changing a Kodi source file, remove its entry from `obj/state.json` to force `ubuild.py` to rebuild it.
